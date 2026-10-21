@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Sigep.Core/Sigep.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Sigep.Core.Tests/Sigep.Core.Tests.csproj" />
+  </Folder>
+</Solution>
