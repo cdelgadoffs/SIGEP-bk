@@ -4,4 +4,5 @@ public sealed record Sesion(
     DateOnly Fecha,
     TipoSesion Tipo = TipoSesion.Ordinaria,
     bool Celebrada = false,
-    int? NumeroAncla = null);
+    int? NumeroAncla = null,
+    IReadOnlyDictionary<string, bool>? FijosTratados = null);

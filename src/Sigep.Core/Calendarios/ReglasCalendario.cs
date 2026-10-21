@@ -67,5 +67,5 @@ public static class ReglasCalendario
         }
     }
 
-    private static string Iso(DateOnly fecha) => fecha.ToString("yyyy-MM-dd");
+    private static string Iso(DateOnly fecha) => Comun.Fechas.Iso(fecha);
 }
