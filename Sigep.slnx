@@ -5,6 +5,7 @@
     <Project Path="src/Sigep.Data/Sigep.Data.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Sigep.Api.Tests/Sigep.Api.Tests.csproj" />
     <Project Path="tests/Sigep.Core.Tests/Sigep.Core.Tests.csproj" />
   </Folder>
 </Solution>

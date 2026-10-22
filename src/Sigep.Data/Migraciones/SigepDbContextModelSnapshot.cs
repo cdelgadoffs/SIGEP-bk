@@ -23,32 +23,21 @@ namespace Sigep.Data.Migraciones
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("Sigep.Data.Entidades.CatalogoFila", b =>
+            modelBuilder.Entity("Sigep.Data.Entidades.ArchivoSesionEntidad", b =>
                 {
-                    b.Property<string>("Catalogo")
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                    b.Property<string>("GeneracionId")
+                        .HasMaxLength(60)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(60)");
 
-                    b.Property<string>("Id")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<string>("Datos")
-                        .IsRequired()
-                        .HasColumnType("json");
-
-                    b.Property<int>("Orden")
-                        .HasColumnType("int");
-
-                    b.HasKey("Catalogo", "Id");
-
-                    b.ToTable("Catalogos", (string)null);
-                });
-
-            modelBuilder.Entity("Sigep.Data.Entidades.SesionEntidad", b =>
-                {
                     b.Property<DateOnly>("Fecha")
                         .HasColumnType("date");
+
+                    b.Property<string>("ActaBloques")
+                        .HasColumnType("json");
+
+                    b.Property<string>("Asistentes")
+                        .HasColumnType("json");
 
                     b.Property<bool>("Celebrada")
                         .HasColumnType("bit");
@@ -58,6 +47,10 @@ namespace Sigep.Data.Migraciones
 
                     b.Property<DateTimeOffset>("CreadaEn")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CreadaPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("FijosTratados")
                         .HasColumnType("json");
@@ -80,11 +73,157 @@ namespace Sigep.Data.Migraciones
                         .IsUnicode(false)
                         .HasColumnType("varchar(20)");
 
-                    b.Property<byte[]>("Version")
+                    b.Property<int>("Version")
                         .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
+                    b.HasKey("GeneracionId", "Fecha");
+
+                    b.ToTable("ArchivoSesiones", (string)null);
+                });
+
+            modelBuilder.Entity("Sigep.Data.Entidades.CalendarioEntidad", b =>
+                {
+                    b.Property<int>("Anio")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Asuetos")
                         .IsRequired()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
+                        .HasColumnType("json");
+
+                    b.Property<int>("DiaSemana")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("ModificadoEn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ModificadoPor")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Vacaciones")
+                        .IsRequired()
+                        .HasColumnType("json");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Anio");
+
+                    b.ToTable("Calendarios", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Calendarios_DiaSemana", "[DiaSemana] BETWEEN 1 AND 5");
+                        });
+                });
+
+            modelBuilder.Entity("Sigep.Data.Entidades.CatalogoFila", b =>
+                {
+                    b.Property<string>("Catalogo")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Id")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Datos")
+                        .IsRequired()
+                        .HasColumnType("json");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("int");
+
+                    b.HasKey("Catalogo", "Id");
+
+                    b.ToTable("Catalogos", (string)null);
+                });
+
+            modelBuilder.Entity("Sigep.Data.Entidades.GeneracionEntidad", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(60)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(60)");
+
+                    b.Property<int>("Anio")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Calendario")
+                        .HasColumnType("json");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CreadoPor")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Resumen")
+                        .IsRequired()
+                        .HasColumnType("json");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Anio");
+
+                    b.ToTable("Generaciones", (string)null);
+                });
+
+            modelBuilder.Entity("Sigep.Data.Entidades.SesionEntidad", b =>
+                {
+                    b.Property<DateOnly>("Fecha")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ActaBloques")
+                        .HasColumnType("json");
+
+                    b.Property<string>("Asistentes")
+                        .HasColumnType("json");
+
+                    b.Property<bool>("Celebrada")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset?>("CelebradaEn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("CreadaEn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CreadaPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("FijosTratados")
+                        .HasColumnType("json");
+
+                    b.Property<DateTimeOffset?>("HoraFin")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("HoraInicio")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("ListaCerrada")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("NumeroAncla")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
 
                     b.HasKey("Fecha");
 
@@ -92,6 +231,15 @@ namespace Sigep.Data.Migraciones
                         {
                             t.HasCheckConstraint("CK_Sesiones_Tipo", "[Tipo] IN ('ordinaria', 'extraordinaria')");
                         });
+                });
+
+            modelBuilder.Entity("Sigep.Data.Entidades.ArchivoSesionEntidad", b =>
+                {
+                    b.HasOne("Sigep.Data.Entidades.GeneracionEntidad", null)
+                        .WithMany()
+                        .HasForeignKey("GeneracionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Sigep.Core.Sesiones;
 using Sigep.Data.Entidades;
 
@@ -10,6 +11,9 @@ public sealed class SigepDbContext(DbContextOptions<SigepDbContext> options) : D
 
     public DbSet<CatalogoFila> Catalogos => Set<CatalogoFila>();
     public DbSet<SesionEntidad> Sesiones => Set<SesionEntidad>();
+    public DbSet<CalendarioEntidad> Calendarios => Set<CalendarioEntidad>();
+    public DbSet<GeneracionEntidad> Generaciones => Set<GeneracionEntidad>();
+    public DbSet<ArchivoSesionEntidad> ArchivoSesiones => Set<ArchivoSesionEntidad>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -26,17 +30,55 @@ public sealed class SigepDbContext(DbContextOptions<SigepDbContext> options) : D
 
         modelBuilder.Entity<SesionEntidad>(e =>
         {
-            e.ToTable("Sesiones");
+            e.ToTable("Sesiones", t => t.HasCheckConstraint("CK_Sesiones_Tipo", "[Tipo] IN ('ordinaria', 'extraordinaria')"));
             e.HasKey(s => s.Fecha);
-            e.Property(s => s.Fecha).HasColumnType("date");
-            e.Property(s => s.Tipo)
-                .HasConversion(t => t == TipoSesion.Extraordinaria ? "extraordinaria" : "ordinaria",
-                    v => v == "extraordinaria" ? TipoSesion.Extraordinaria : TipoSesion.Ordinaria)
-                .HasMaxLength(20)
-                .IsUnicode(false);
-            e.Property(s => s.FijosTratados).HasColumnType("json");
-            e.Property(s => s.Version).IsRowVersion();
-            e.ToTable(t => t.HasCheckConstraint("CK_Sesiones_Tipo", "[Tipo] IN ('ordinaria', 'extraordinaria')"));
+            ConfigurarSesion(e);
         });
+
+        modelBuilder.Entity<ArchivoSesionEntidad>(e =>
+        {
+            e.ToTable("ArchivoSesiones");
+            e.HasKey(s => new { s.GeneracionId, s.Fecha });
+            e.Property(s => s.GeneracionId).HasMaxLength(60).IsUnicode(false);
+            e.HasOne<GeneracionEntidad>().WithMany().HasForeignKey(s => s.GeneracionId).OnDelete(DeleteBehavior.Restrict);
+            ConfigurarSesion(e);
+        });
+
+        modelBuilder.Entity<CalendarioEntidad>(e =>
+        {
+            e.ToTable("Calendarios", t => t.HasCheckConstraint("CK_Calendarios_DiaSemana", "[DiaSemana] BETWEEN 1 AND 5"));
+            e.HasKey(c => c.Anio);
+            e.Property(c => c.Anio).ValueGeneratedNever();
+            e.Property(c => c.Vacaciones).HasColumnType("json");
+            e.Property(c => c.Asuetos).HasColumnType("json");
+            e.Property(c => c.ModificadoPor).HasMaxLength(100);
+            e.Property(c => c.Version).IsConcurrencyToken();
+        });
+
+        modelBuilder.Entity<GeneracionEntidad>(e =>
+        {
+            e.ToTable("Generaciones");
+            e.HasKey(g => g.Id);
+            e.Property(g => g.Id).HasMaxLength(60).IsUnicode(false);
+            e.Property(g => g.CreadoPor).HasMaxLength(100);
+            e.Property(g => g.Calendario).HasColumnType("json");
+            e.Property(g => g.Resumen).HasColumnType("json");
+            e.HasIndex(g => g.Anio);
+        });
+    }
+
+    private static void ConfigurarSesion<T>(EntityTypeBuilder<T> e) where T : DatosSesion
+    {
+        e.Property(s => s.Fecha).HasColumnType("date");
+        e.Property(s => s.Tipo)
+            .HasConversion(t => t == TipoSesion.Extraordinaria ? "extraordinaria" : "ordinaria",
+                v => v == "extraordinaria" ? TipoSesion.Extraordinaria : TipoSesion.Ordinaria)
+            .HasMaxLength(20)
+            .IsUnicode(false);
+        e.Property(s => s.FijosTratados).HasColumnType("json");
+        e.Property(s => s.Asistentes).HasColumnType("json");
+        e.Property(s => s.ActaBloques).HasColumnType("json");
+        e.Property(s => s.CreadaPor).HasMaxLength(100);
+        e.Property(s => s.Version).IsConcurrencyToken().HasDefaultValue(1);
     }
 }

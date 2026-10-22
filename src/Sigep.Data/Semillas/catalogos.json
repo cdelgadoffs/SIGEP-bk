@@ -1,0 +1,362 @@
+{
+  "secciones": [
+    {
+      "id": "actas",
+      "nombre": "Actas",
+      "requiereAcuerdo": true,
+      "sinTituloEnDocumento": true,
+      "soloPuntosFijos": true
+    },
+    {
+      "id": "proyectos-de-acuerdo",
+      "nombre": "Proyectos de acuerdo",
+      "requiereAcuerdo": true
+    },
+    {
+      "id": "tomas-de-nota-licencias",
+      "nombre": "Tomas de nota/Licencias",
+      "requiereAcuerdo": true,
+      "plantillaPorOmision": "proyecto",
+      "primerNumeroArchivo": 2
+    },
+    {
+      "id": "informes",
+      "nombre": "Informes",
+      "requiereAcuerdo": false
+    },
+    {
+      "id": "asuntos-generales",
+      "nombre": "Asuntos generales",
+      "requiereAcuerdo": true,
+      "admiteConListaCerrada": true,
+      "sinTituloEnDocumento": true,
+      "permiteCambiarSeccion": true,
+      "excluidaDelActa": true
+    }
+  ],
+  "tiposSesion": [
+    {
+      "id": "ordinaria",
+      "nombre": "Ordinaria"
+    },
+    {
+      "id": "extraordinaria",
+      "nombre": "Extraordinaria"
+    }
+  ],
+  "puntosFijos": [
+    {
+      "id": "orden-dia",
+      "seccion": "actas",
+      "remitente": "pleno",
+      "texto": "Aprobación, en su caso, del orden del día.",
+      "tipos": [
+        "ordinaria",
+        "extraordinaria"
+      ],
+      "textoVoto": "El Pleno, en votación económica, por unanimidad, aprueba el orden del día."
+    },
+    {
+      "id": "acta-anterior",
+      "seccion": "actas",
+      "remitente": "pleno",
+      "texto": "Aprobación, en su caso, del acta de la sesión {tipo} del {fecha}.",
+      "requiere": "sesion-anterior-celebrada",
+      "tipos": [
+        "ordinaria"
+      ],
+      "textoVoto": "El Pleno, en votación económica, por unanimidad, aprueba el acta e instruye la elaboración y publicación de la versión pública."
+    },
+    {
+      "id": "asuntos-generales",
+      "seccion": "asuntos-generales",
+      "remitente": "pleno",
+      "texto": "Asuntos generales.",
+      "encabezado": true,
+      "tipos": [
+        "ordinaria"
+      ]
+    }
+  ],
+  "tiposVoto": [
+    {
+      "id": "unanimidad",
+      "nombre": "por unanimidad",
+      "frase": "por unanimidad",
+      "fraseEngrose": "por unanimidad de votos",
+      "admitePrecision": true
+    },
+    {
+      "id": "mayoria-4",
+      "nombre": "por mayoría de 4 votos",
+      "frase": "por mayoría de cuatro votos",
+      "votosRequeridos": 1
+    },
+    {
+      "id": "mayoria-3",
+      "nombre": "por mayoría de 3 votos",
+      "frase": "por mayoría de tres votos",
+      "votosRequeridos": 2
+    },
+    {
+      "id": "retirar",
+      "nombre": "acuerda retirar",
+      "frase": "acuerda retirar",
+      "fraseEngrose": "por decisión de retirar el asunto",
+      "sinVotacion": true
+    }
+  ],
+  "tiposVotacion": [
+    {
+      "id": "economica",
+      "nombre": "votación económica"
+    },
+    {
+      "id": "concurrente",
+      "nombre": "votación concurrente",
+      "admitePrecision": true
+    }
+  ],
+  "plantillasActa": [
+    {
+      "id": "introduccion",
+      "nombre": "Introducción",
+      "bloques": [
+        "considerando"
+      ],
+      "considerandosFijos": true,
+      "orden": [
+        "intro",
+        "bloques",
+        "puente",
+        "contenido",
+        "acuerdo"
+      ]
+    },
+    {
+      "id": "proyecto",
+      "nombre": "Proyecto",
+      "bloques": [
+        "antecedente",
+        "considerando"
+      ],
+      "considerandosFijos": true,
+      "orden": [
+        "contenido",
+        "bloques",
+        "tituloAcuerdo",
+        "acuerdo"
+      ]
+    },
+    {
+      "id": "personalizada",
+      "nombre": "Personalizada",
+      "bloques": [],
+      "orden": [
+        "bloques",
+        "contenido",
+        "acuerdo"
+      ]
+    }
+  ],
+  "considerandosFijos": [
+    {
+      "id": "reforma-judicial",
+      "texto": "Que el 15 de septiembre de 2024 se publicó en el Diario Oficial de la Federación el Decreto por el que se reforman, adicionan y derogan diversas disposiciones de la Constitución Política de los Estados Unidos Mexicanos, en materia de reforma del Poder Judicial, a partir del cual se estableció que la administración de todos los órganos del Poder Judicial de la Federación estará a cargo del Órgano de Administración Judicial."
+    },
+    {
+      "id": "ley-organica",
+      "texto": "Que el 20 de diciembre de 2024 se publicó en el Diario Oficial de la Federación el Decreto por el que se expide la Ley Orgánica del Poder Judicial de la Federación, cuyo artículo 70 dispone que el Órgano de Administración Judicial contará con independencia técnica y de gestión y tendrá a su cargo la administración de todos los órganos del Poder Judicial de la Federación y velará por su buen funcionamiento, autonomía, independencia, imparcialidad y legitimidad."
+    }
+  ],
+  "tiposBloqueActa": [
+    {
+      "id": "considerando",
+      "nombre": "Considerando",
+      "titulo": "CONSIDERANDO"
+    },
+    {
+      "id": "antecedente",
+      "nombre": "Antecedente",
+      "titulo": "ANTECEDENTES"
+    },
+    {
+      "id": "personalizada",
+      "nombre": "Personalizada...",
+      "titulo": null
+    }
+  ],
+  "textosActa": [
+    {
+      "id": "intro",
+      "nombre": "Fundamento",
+      "negrita": "El Pleno del Órgano de Administración Judicial del Poder Judicial de la Federación",
+      "texto": ", con fundamento en los artículos 94, párrafo segundo, 100, párrafos décimo segundo, décimo tercero y décimo octavo de la Constitución Política de los Estados Unidos Mexicanos; 1, fracción VIII, 70, 71, 78, 79, 80, fracciones II y XI de la Ley Orgánica del Poder Judicial de la Federación; y."
+    },
+    {
+      "id": "engrose",
+      "nombre": "Engrose",
+      "texto": "Así lo aprobaron {votacion} las personas integrantes del Pleno del Órgano de Administración Judicial, en sesión {tipo} de {fecha}, firmando al calce el Presidente del Órgano de Administración Judicial y la persona Titular de la Secretaría Ejecutiva del Pleno, de conformidad con lo dispuesto en los artículos 91, 99, fracción VIII y 100, párrafo primero de la Ley Orgánica del Poder Judicial de la Federación.",
+      "cargoPresidente": [
+        "PRESIDENTE DEL ÓRGANO DE ADMINISTRACIÓN JUDICIAL",
+        "DEL PODER JUDICIAL DE LA FEDERACIÓN"
+      ],
+      "cargoSecretario": [
+        "SECRETARIO EJECUTIVO DEL PLENO",
+        "DEL ÓRGANO DE ADMINISTRACIÓN JUDICIAL"
+      ]
+    },
+    {
+      "id": "puente",
+      "nombre": "Frase puente",
+      "texto": "Por lo anterior, se emite el siguiente:"
+    },
+    {
+      "id": "contenido",
+      "nombre": "Punto de acuerdo nuevo",
+      "texto": "Proyecto de Acuerdo del Pleno del Órgano de Administración Judicial "
+    },
+    {
+      "id": "contenidoInforme",
+      "nombre": "Informe nuevo",
+      "texto": "Informe "
+    }
+  ],
+  "tiposConocimiento": [
+    {
+      "id": "simple",
+      "nombre": "El Pleno toma conocimiento del informe presentado.",
+      "texto": "El Pleno toma conocimiento del informe presentado."
+    },
+    {
+      "id": "extendido",
+      "nombre": "El Pleno toma conocimiento de...",
+      "textoBase": "El Pleno toma conocimiento de",
+      "admiteComplemento": true
+    }
+  ],
+  "estadosVoto": [
+    {
+      "id": "aprueba",
+      "nombre": "aprueba"
+    },
+    {
+      "id": "acuerda",
+      "nombre": "acuerda"
+    }
+  ],
+  "generos": [
+    {
+      "id": "masculino",
+      "nombre": "Masculino",
+      "articulo": "el"
+    },
+    {
+      "id": "femenino",
+      "nombre": "Femenino",
+      "articulo": "la"
+    }
+  ],
+  "grados": [
+    {
+      "id": "licenciatura",
+      "nombre": "Licenciatura",
+      "titulo": {
+        "masculino": "licenciado",
+        "femenino": "licenciada"
+      }
+    },
+    {
+      "id": "maestria",
+      "nombre": "Maestría",
+      "titulo": {
+        "masculino": "maestro",
+        "femenino": "maestra"
+      }
+    },
+    {
+      "id": "doctorado",
+      "nombre": "Doctorado",
+      "titulo": {
+        "masculino": "doctor",
+        "femenino": "doctora"
+      }
+    }
+  ],
+  "categorias": [
+    {
+      "id": "pleno",
+      "nombre": "Pleno"
+    },
+    {
+      "id": "direcciones",
+      "nombre": "Direcciones generales"
+    },
+    {
+      "id": "comisiones",
+      "nombre": "Comisiones"
+    }
+  ],
+  "remitentes": [
+    {
+      "id": "pleno",
+      "nombre": "Pleno",
+      "categoria": "pleno"
+    },
+    {
+      "id": "dgej",
+      "nombre": "DGEJ",
+      "categoria": "direcciones"
+    },
+    {
+      "id": "degetd",
+      "nombre": "DEGETD",
+      "categoria": "direcciones"
+    },
+    {
+      "id": "dgti",
+      "nombre": "DGTI",
+      "categoria": "direcciones"
+    },
+    {
+      "id": "dgjj",
+      "nombre": "DGJJ",
+      "categoria": "direcciones"
+    },
+    {
+      "id": "dgipdi",
+      "nombre": "DGIPDI",
+      "categoria": "direcciones"
+    },
+    {
+      "id": "dgrh",
+      "nombre": "DGRH",
+      "categoria": "direcciones"
+    },
+    {
+      "id": "administracion",
+      "nombre": "Administración",
+      "categoria": "comisiones"
+    },
+    {
+      "id": "creacion-de-nuevos-organos",
+      "nombre": "Creación de nuevos órganos",
+      "categoria": "comisiones"
+    },
+    {
+      "id": "adscripcion",
+      "nombre": "Adscripción",
+      "categoria": "comisiones"
+    },
+    {
+      "id": "carrera-judicial",
+      "nombre": "Carrera judicial",
+      "categoria": "comisiones"
+    },
+    {
+      "id": "presupuesto",
+      "nombre": "Presupuesto",
+      "categoria": "comisiones"
+    }
+  ]
+}

@@ -1,3 +1,5 @@
+using Sigep.Core.Sesiones;
+
 namespace Sigep.Core.Calendarios;
 
 public static class ReglasCalendario
@@ -44,6 +46,48 @@ public static class ReglasCalendario
         }
     }
 
+    public static void ValidarOrigenAsueto(Sesion? origen, DateOnly fecha, bool tienePuntos)
+    {
+        if (origen is null)
+        {
+            throw new ReglaException("VALIDACION", $"No hay una sesión programada el {Iso(fecha)}.");
+        }
+        if (origen.Tipo != TipoSesion.Ordinaria)
+        {
+            throw new ReglaException("VALIDACION", "Las sesiones extraordinarias no se reprograman con asuetos.");
+        }
+        ExigirReprogramable(origen, tienePuntos, $"La sesión del {Iso(fecha)} ya tiene puntos; no se puede reprogramar.");
+    }
+
+    public static void ValidarDestinoAsueto(Sesion? destino)
+    {
+        if (destino is not null && destino.Tipo != TipoSesion.Ordinaria)
+        {
+            throw new ReglaException("VALIDACION", $"El {Iso(destino.Fecha)} ya tiene una sesión extraordinaria; elige otro día.");
+        }
+    }
+
+    public static void ValidarRetornoAsueto(Sesion? destino, Asueto asueto, bool tienePuntos)
+    {
+        if (destino is null) return;
+        ExigirReprogramable(destino, tienePuntos,
+            $"La sesión del {Iso(asueto.Destino)} ya tiene puntos; no se puede devolver al {Iso(asueto.Fecha)}.");
+        if (destino.Tipo != TipoSesion.Ordinaria)
+        {
+            throw new ReglaException("VALIDACION",
+                $"La sesión del {Iso(asueto.Destino)} es extraordinaria; no se puede devolver al {Iso(asueto.Fecha)}.");
+        }
+    }
+
+    private static void ExigirReprogramable(Sesion sesion, bool tienePuntos, string mensajePuntos)
+    {
+        if (sesion.Celebrada)
+        {
+            throw new ReglaException("SESION_CELEBRADA", $"La sesión del {Iso(sesion.Fecha)} ya fue celebrada y no se puede reprogramar.");
+        }
+        if (tienePuntos) throw new ReglaException("VALIDACION", mensajePuntos);
+    }
+
     public static IReadOnlyList<DateOnly> GenerarFechasAnuales(Calendario calendario)
     {
         var diferencia = ((int)calendario.DiaSemana - (int)new DateOnly(calendario.Anio, 1, 1).DayOfWeek + 7) % 7;
@@ -59,7 +103,7 @@ public static class ReglasCalendario
         return [.. fechas];
     }
 
-    private static void ValidarAnio(int anio)
+    public static void ValidarAnio(int anio)
     {
         if (anio is < 2000 or > 2100)
         {
