@@ -1,24 +1,32 @@
 using System.Security.Claims;
+using Sigep.Core.Accesos;
 
 namespace Sigep.Api.Autenticacion;
 
-public sealed record Usuario(string Id, string Nombre, string Correo, string Rol)
+public sealed record Usuario(string Id, string Nombre, string Correo, string? Rol, string Origen)
 {
-    public const string RolAdministrador = "Administrador";
-    public const string RolLector = "Lector";
+    private const string ClaimId = "sigep:id";
+    private const string ClaimNombre = "sigep:nombre";
+    private const string ClaimCorreo = "sigep:correo";
+    private const string ClaimRol = "sigep:rol";
+    private const string ClaimOrigen = "sigep:origen";
 
-    public bool EsAdministrador => Rol == "administrador";
+    public bool EsAdministrador => Rol == Roles.Administrador;
 
-    public static Usuario DesdeClaims(ClaimsPrincipal principal)
+    public ClaimsPrincipal APrincipal()
     {
-        var correo = principal.FindFirstValue("preferred_username") ?? principal.FindFirstValue("email") ?? "";
-        var rol = principal.IsInRole(RolAdministrador) ? "administrador"
-            : principal.IsInRole(RolLector) ? "lector"
-            : "";
-        return new Usuario(
-            principal.FindFirstValue("oid") ?? principal.FindFirstValue("sub") ?? "",
-            principal.FindFirstValue("name") ?? correo,
-            correo,
-            rol);
+        var claims = new List<Claim>
+        {
+            new(ClaimId, Id), new(ClaimNombre, Nombre), new(ClaimCorreo, Correo), new(ClaimOrigen, Origen),
+        };
+        if (Rol is not null) claims.Add(new Claim(ClaimRol, Rol));
+        return new ClaimsPrincipal(new ClaimsIdentity(claims, "Sigep", ClaimNombre, ClaimRol));
     }
+
+    public static Usuario DesdeClaims(ClaimsPrincipal principal) => new(
+        principal.FindFirstValue(ClaimId) ?? "",
+        principal.FindFirstValue(ClaimNombre) ?? "",
+        principal.FindFirstValue(ClaimCorreo) ?? "",
+        principal.FindFirstValue(ClaimRol),
+        principal.FindFirstValue(ClaimOrigen) ?? "");
 }

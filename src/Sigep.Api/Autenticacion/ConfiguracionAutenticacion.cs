@@ -1,48 +1,68 @@
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Policy;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Sigep.Api.Comun;
+using Sigep.Core.Accesos;
 
 namespace Sigep.Api.Autenticacion;
 
 public static class ConfiguracionAutenticacion
 {
+    public const string PoliticaAutenticado = "Autenticado";
+    public const string PoliticaGestionUsuarios = "GestionUsuarios";
     public const string PoliticaUsuario = "Usuario";
     public const string PoliticaAdministrador = "Administrador";
 
+    private const string EsquemaSelector = "Selector";
+
     public static void AgregarAutenticacion(this WebApplicationBuilder builder)
     {
-        var entra = builder.Configuration.GetSection("Entra");
-        var tenantId = entra["TenantId"];
-        var clientId = entra["ClientId"];
-        var scope = entra["Scope"] ?? "acceso";
+        var modoSiseg = builder.Configuration["Siseg:Modo"] ?? "desactivado";
+        var esquemaSiseg = modoSiseg switch
+        {
+            "real" => SisegInstitucional.NombreEsquema,
+            "simulado" => SisegSimulado.NombreEsquema,
+            "desactivado" => null,
+            _ => throw new InvalidOperationException($"Siseg:Modo no reconocido: «{modoSiseg}»."),
+        };
+        var emisorEntra = EntraId.Emisor(builder.Configuration);
 
-        builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-            .AddJwtBearer(opciones =>
+        var autenticacion = builder.Services.AddAuthentication(EsquemaSelector)
+            .AddPolicyScheme(EsquemaSelector, null, opciones => opciones.ForwardDefaultSelector = contexto =>
             {
-                opciones.Authority = $"https://login.microsoftonline.com/{tenantId}/v2.0";
-                opciones.MapInboundClaims = false;
-                opciones.TokenValidationParameters.ValidAudiences = [clientId, $"api://{clientId}"];
-                opciones.TokenValidationParameters.ValidIssuer = $"https://login.microsoftonline.com/{tenantId}/v2.0";
-                opciones.TokenValidationParameters.NameClaimType = "name";
-                opciones.TokenValidationParameters.RoleClaimType = "roles";
+                var emisor = EmisorSinVerificar(contexto);
+                return esquemaSiseg is null || emisor is null || emisor == emisorEntra ? EntraId.NombreEsquema : esquemaSiseg;
             });
 
+        EntraId.Agregar(autenticacion, builder);
+        if (modoSiseg == "real") SisegInstitucional.Agregar(autenticacion, builder);
+        if (modoSiseg == "simulado") SisegSimulado.Agregar(autenticacion, builder);
+
+        builder.Services.AddSingleton(new AdministracionTi(
+            builder.Configuration.GetSection("AdministracionTI").Get<PersonaTi[]>() ?? []));
+
         builder.Services.AddAuthorizationBuilder()
-            .AddPolicy(PoliticaUsuario, p => p
-                .RequireAuthenticatedUser()
-                .RequireAssertion(c => TieneScope(c, scope))
-                .RequireRole(Usuario.RolAdministrador, Usuario.RolLector))
-            .AddPolicy(PoliticaAdministrador, p => p
-                .RequireAuthenticatedUser()
-                .RequireAssertion(c => TieneScope(c, scope))
-                .RequireRole(Usuario.RolAdministrador));
+            .AddPolicy(PoliticaAutenticado, p => p.RequireAuthenticatedUser())
+            .AddPolicy(PoliticaGestionUsuarios, p => p.RequireAuthenticatedUser().RequireRole(Roles.AdministradorTi, Roles.Administrador))
+            .AddPolicy(PoliticaUsuario, p => p.RequireAuthenticatedUser().RequireRole(Roles.Administrador, Roles.Lector))
+            .AddPolicy(PoliticaAdministrador, p => p.RequireAuthenticatedUser().RequireRole(Roles.Administrador));
 
         builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, RespuestaAutorizacion>();
     }
 
-    private static bool TieneScope(AuthorizationHandlerContext contexto, string scope) =>
-        contexto.User.FindAll("scp").SelectMany(c => c.Value.Split(' ')).Contains(scope);
+    private static string? EmisorSinVerificar(HttpContext contexto)
+    {
+        var encabezado = contexto.Request.Headers.Authorization.ToString();
+        if (!encabezado.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)) return null;
+        try
+        {
+            return new JsonWebToken(encabezado["Bearer ".Length..].Trim()).Issuer;
+        }
+        catch (Exception e) when (e is ArgumentException or Microsoft.IdentityModel.Tokens.SecurityTokenException)
+        {
+            return "";
+        }
+    }
 }
 
 public sealed class RespuestaAutorizacion : IAuthorizationMiddlewareResultHandler

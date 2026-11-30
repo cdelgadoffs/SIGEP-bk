@@ -14,6 +14,8 @@ public sealed class SigepDbContext(DbContextOptions<SigepDbContext> options) : D
     public DbSet<CalendarioEntidad> Calendarios => Set<CalendarioEntidad>();
     public DbSet<GeneracionEntidad> Generaciones => Set<GeneracionEntidad>();
     public DbSet<ArchivoSesionEntidad> ArchivoSesiones => Set<ArchivoSesionEntidad>();
+    public DbSet<UsuarioEntidad> Usuarios => Set<UsuarioEntidad>();
+    public DbSet<EventoAccesoEntidad> BitacoraAccesos => Set<EventoAccesoEntidad>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -64,6 +66,39 @@ public sealed class SigepDbContext(DbContextOptions<SigepDbContext> options) : D
             e.Property(g => g.Calendario).HasColumnType("json");
             e.Property(g => g.Resumen).HasColumnType("json");
             e.HasIndex(g => g.Anio);
+        });
+
+        modelBuilder.Entity<UsuarioEntidad>(e =>
+        {
+            e.ToTable("Usuarios", t =>
+            {
+                t.HasCheckConstraint("CK_Usuarios_Rol", "[Rol] IN ('administrador', 'lector')");
+                t.HasCheckConstraint("CK_Usuarios_Expediente", "[Expediente] > 0");
+            });
+            e.HasKey(u => u.Id);
+            e.Property(u => u.Id).HasMaxLength(60).IsUnicode(false);
+            e.Property(u => u.Nombre).HasMaxLength(200);
+            e.Property(u => u.Correo).HasMaxLength(254);
+            e.Property(u => u.Rol).HasMaxLength(20).IsUnicode(false);
+            e.Property(u => u.CreadoPor).HasMaxLength(100);
+            e.Property(u => u.ModificadoPor).HasMaxLength(100);
+            e.Property(u => u.Version).IsConcurrencyToken();
+            e.HasIndex(u => u.Expediente).IsUnique();
+            e.HasIndex(u => u.Correo).IsUnique();
+        });
+
+        modelBuilder.Entity<EventoAccesoEntidad>(e =>
+        {
+            e.ToTable("BitacoraAccesos");
+            e.HasKey(b => b.Secuencia);
+            e.Property(b => b.Accion).HasMaxLength(20).IsUnicode(false);
+            e.Property(b => b.UsuarioId).HasMaxLength(60).IsUnicode(false);
+            e.HasOne<UsuarioEntidad>().WithMany().HasForeignKey(b => b.UsuarioId).OnDelete(DeleteBehavior.Restrict);
+            e.Property(b => b.UsuarioNombre).HasMaxLength(200);
+            e.Property(b => b.Antes).HasColumnType("json");
+            e.Property(b => b.Despues).HasColumnType("json");
+            e.Property(b => b.AutorId).HasMaxLength(100);
+            e.Property(b => b.AutorNombre).HasMaxLength(200);
         });
     }
 

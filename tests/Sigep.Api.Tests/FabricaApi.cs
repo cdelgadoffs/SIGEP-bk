@@ -1,20 +1,33 @@
-using System.Security.Claims;
-using System.Text.Encodings.Web;
-using Microsoft.AspNetCore.Authentication;
+using System.Net.Http.Headers;
+using System.Security.Cryptography;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+using Microsoft.IdentityModel.Tokens;
+using Sigep.Api.Autenticacion;
 using Sigep.Data;
 
 namespace Sigep.Api.Tests;
 
 public sealed class FabricaApi : WebApplicationFactory<Program>, IAsyncLifetime
 {
+    public const int ExpedienteTi = 1;
+    public const int ExpedienteAdministrador = 1001;
+    public const int ExpedienteLector = 1002;
+    public const int ExpedienteInactivo = 1003;
+    public const int ExpedienteSinRegistro = 9999;
+    public const string OidTi = "11111111-1111-1111-1111-111111111111";
+
     public static readonly DateTimeOffset Ahora = new(2026, 10, 22, 12, 0, 0, TimeSpan.FromHours(-6));
+
+    private const string Tenant = "tenant-pruebas";
+    private const string ClientId = "cliente-pruebas";
+    private static readonly SymmetricSecurityKey LlaveEntra = new(RandomNumberGenerator.GetBytes(32));
 
     private static string Conexion =>
         Environment.GetEnvironmentVariable("SIGEP_PRUEBAS_CONEXION")
@@ -24,16 +37,22 @@ public sealed class FabricaApi : WebApplicationFactory<Program>, IAsyncLifetime
     {
         builder.UseEnvironment("Pruebas");
         builder.UseSetting("ConnectionStrings:Sigep", Conexion);
+        builder.UseSetting("Entra:TenantId", Tenant);
+        builder.UseSetting("Entra:ClientId", ClientId);
         builder.UseSetting("Entra:Scope", "acceso");
+        builder.UseSetting("Siseg:Modo", "simulado");
+        builder.UseSetting("AdministracionTI:0:Clave", "ti-1");
+        builder.UseSetting("AdministracionTI:0:Nombre", "Persona TI");
+        builder.UseSetting("AdministracionTI:0:Oid", OidTi);
+        builder.UseSetting("AdministracionTI:0:Expediente", ExpedienteTi.ToString());
         builder.ConfigureTestServices(servicios =>
         {
             servicios.AddSingleton<TimeProvider>(new RelojFijo(Ahora));
-            servicios.AddAuthentication().AddScheme<AuthenticationSchemeOptions, AutenticacionPrueba>(AutenticacionPrueba.Esquema, null);
-            servicios.PostConfigure<AuthenticationOptions>(o =>
+            servicios.PostConfigure<JwtBearerOptions>(EntraId.NombreEsquema, o =>
             {
-                o.DefaultScheme = AutenticacionPrueba.Esquema;
-                o.DefaultAuthenticateScheme = AutenticacionPrueba.Esquema;
-                o.DefaultChallengeScheme = AutenticacionPrueba.Esquema;
+                o.Configuration = new OpenIdConnectConfiguration();
+                o.ConfigurationManager = null;
+                o.TokenValidationParameters.IssuerSigningKey = LlaveEntra;
             });
         });
     }
@@ -50,22 +69,55 @@ public sealed class FabricaApi : WebApplicationFactory<Program>, IAsyncLifetime
             ('2026-10-09', 'extraordinaria', 1, NULL, 1, NULL, NULL, SYSDATETIMEOFFSET(), NULL, NULL, NULL),
             ('2026-10-14', 'ordinaria', 0, NULL, 0, NULL, NULL, SYSDATETIMEOFFSET(), NULL, NULL, NULL),
             ('2026-10-22', 'ordinaria', 0, NULL, 1, '2026-10-22T11:00:00-06:00', NULL, SYSDATETIMEOFFSET(), NULL, NULL, NULL),
-            ('2026-10-28', 'ordinaria', 0, NULL, 0, NULL, NULL, SYSDATETIMEOFFSET(), NULL, NULL, NULL)
+            ('2026-10-28', 'ordinaria', 0, NULL, 0, NULL, NULL, SYSDATETIMEOFFSET(), NULL, NULL, NULL);
+            INSERT INTO Usuarios (Id, Expediente, Nombre, Correo, Rol, Activo, Version, CreadoEn, CreadoPor, ModificadoEn, ModificadoPor) VALUES
+            ('usuario-1', 1001, 'Persona de Prueba', 'prueba@sigep.mx', 'administrador', 1, 1, SYSDATETIMEOFFSET(), 'ti:ti-1', SYSDATETIMEOFFSET(), 'ti:ti-1'),
+            ('usuario-2', 1002, 'Persona Lectora', NULL, 'lector', 1, 1, SYSDATETIMEOFFSET(), 'ti:ti-1', SYSDATETIMEOFFSET(), 'ti:ti-1'),
+            ('usuario-3', 1003, 'Persona Inactiva', NULL, 'administrador', 0, 1, SYSDATETIMEOFFSET(), 'ti:ti-1', SYSDATETIMEOFFSET(), 'ti:ti-1');
             """);
     }
 
     Task IAsyncLifetime.DisposeAsync() => Task.CompletedTask;
 
-    public HttpClient Cliente(string? rol, string scope = "acceso")
+    public HttpClient Cliente(string? rol) => rol switch
+    {
+        null => CreateClient(),
+        "TI" => ConExpediente(ExpedienteTi),
+        "Administrador" => ConExpediente(ExpedienteAdministrador),
+        "Lector" => ConExpediente(ExpedienteLector),
+        "Inactivo" => ConExpediente(ExpedienteInactivo),
+        "SinRegistro" => ConExpediente(ExpedienteSinRegistro),
+        _ => throw new ArgumentOutOfRangeException(nameof(rol)),
+    };
+
+    public HttpClient ConExpediente(int expediente) => ConToken(SisegSimulado.Emitir(expediente));
+
+    public HttpClient ConToken(string token)
     {
         var cliente = CreateClient();
-        if (rol is not null)
-        {
-            cliente.DefaultRequestHeaders.Add(AutenticacionPrueba.EncabezadoRol, rol);
-            cliente.DefaultRequestHeaders.Add(AutenticacionPrueba.EncabezadoScope, scope);
-        }
+        cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return cliente;
     }
+
+    public static string TokenEntra(
+        string oid, string scope = "acceso", string audiencia = ClientId, string tenant = Tenant, bool firmaValida = true) =>
+        new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+        {
+            Issuer = $"https://login.microsoftonline.com/{tenant}/v2.0",
+            Audience = audiencia,
+            Expires = DateTime.UtcNow.AddHours(1),
+            Claims = new Dictionary<string, object>
+            {
+                ["oid"] = oid,
+                ["name"] = "Cuenta de Entra",
+                ["preferred_username"] = "ti@sigep.mx",
+                ["scp"] = scope,
+                ["roles"] = new[] { "Administrador" },
+            },
+            SigningCredentials = new SigningCredentials(
+                firmaValida ? LlaveEntra : new SymmetricSecurityKey(RandomNumberGenerator.GetBytes(32)),
+                SecurityAlgorithms.HmacSha256),
+        });
 }
 
 [CollectionDefinition(Nombre)]
@@ -77,31 +129,4 @@ public sealed class ColeccionApi : ICollectionFixture<FabricaApi>
 public sealed class RelojFijo(DateTimeOffset ahora) : TimeProvider
 {
     public override DateTimeOffset GetUtcNow() => ahora.ToUniversalTime();
-}
-
-public sealed class AutenticacionPrueba(
-    IOptionsMonitor<AuthenticationSchemeOptions> opciones, ILoggerFactory registro, UrlEncoder codificador)
-    : AuthenticationHandler<AuthenticationSchemeOptions>(opciones, registro, codificador)
-{
-    public const string Esquema = "Prueba";
-    public const string EncabezadoRol = "X-Prueba-Rol";
-    public const string EncabezadoScope = "X-Prueba-Scope";
-
-    protected override Task<AuthenticateResult> HandleAuthenticateAsync()
-    {
-        if (!Request.Headers.TryGetValue(EncabezadoRol, out var rol))
-            return Task.FromResult(AuthenticateResult.NoResult());
-
-        var claims = new List<Claim>
-        {
-            new("oid", "usuario-1"),
-            new("name", "Persona de Prueba"),
-            new("preferred_username", "prueba@sigep.mx"),
-            new("scp", Request.Headers[EncabezadoScope].ToString()),
-        };
-        if (rol != "ninguno") claims.Add(new Claim("roles", rol.ToString()));
-
-        var identidad = new ClaimsIdentity(claims, Esquema, "name", "roles");
-        return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identidad), Esquema)));
-    }
 }

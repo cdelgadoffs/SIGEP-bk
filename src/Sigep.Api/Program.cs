@@ -4,6 +4,7 @@ using Sigep.Api.Calendarios;
 using Sigep.Api.Sesiones;
 using Sigep.Api.Comun;
 using Sigep.Api.Endpoints;
+using Sigep.Api.Usuarios;
 using Sigep.Data;
 using Sigep.Data.Semillas;
 
@@ -22,6 +23,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<RelojServidor>();
 builder.Services.AddScoped<ServicioSesiones>();
 builder.Services.AddScoped<ServicioCalendario>();
+builder.Services.AddScoped<ServicioUsuarios>();
 builder.Services.Configure<RouteHandlerOptions>(o => o.ThrowOnBadRequest = true);
 builder.AgregarAutenticacion();
 
@@ -33,12 +35,16 @@ var app = builder.Build();
 app.UsarManejoDeErrores();
 app.UseCors();
 app.UseAuthentication();
+app.UseMiddleware<ResolucionUsuario>();
 app.UseAuthorization();
 
 app.MapHealthChecks("/salud");
 
+app.MapearUsuario();
+app.MapearUsuarios();
+app.MapearSisegSimulado();
+
 var api = app.MapGroup("").RequireAuthorization(ConfiguracionAutenticacion.PoliticaUsuario);
-api.MapearUsuario();
 api.MapearCatalogos();
 api.MapearSesiones();
 api.MapearCalendarios();

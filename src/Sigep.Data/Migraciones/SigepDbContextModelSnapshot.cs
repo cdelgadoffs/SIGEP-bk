@@ -142,6 +142,60 @@ namespace Sigep.Data.Migraciones
                     b.ToTable("Catalogos", (string)null);
                 });
 
+            modelBuilder.Entity("Sigep.Data.Entidades.EventoAccesoEntidad", b =>
+                {
+                    b.Property<long>("Secuencia")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Secuencia"));
+
+                    b.Property<string>("Accion")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("Antes")
+                        .HasColumnType("json");
+
+                    b.Property<string>("AutorId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("AutorNombre")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Despues")
+                        .HasColumnType("json");
+
+                    b.Property<int>("Expediente")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("Fecha")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("UsuarioId")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(60)");
+
+                    b.Property<string>("UsuarioNombre")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Secuencia");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("BitacoraAccesos", (string)null);
+                });
+
             modelBuilder.Entity("Sigep.Data.Entidades.GeneracionEntidad", b =>
                 {
                     b.Property<string>("Id")
@@ -233,11 +287,85 @@ namespace Sigep.Data.Migraciones
                         });
                 });
 
+            modelBuilder.Entity("Sigep.Data.Entidades.UsuarioEntidad", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(60)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(60)");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Correo")
+                        .HasMaxLength(254)
+                        .HasColumnType("nvarchar(254)");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CreadoPor")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("Expediente")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("ModificadoEn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ModificadoPor")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Rol")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Correo")
+                        .IsUnique()
+                        .HasFilter("[Correo] IS NOT NULL");
+
+                    b.HasIndex("Expediente")
+                        .IsUnique();
+
+                    b.ToTable("Usuarios", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Usuarios_Expediente", "[Expediente] > 0");
+
+                            t.HasCheckConstraint("CK_Usuarios_Rol", "[Rol] IN ('administrador', 'lector')");
+                        });
+                });
+
             modelBuilder.Entity("Sigep.Data.Entidades.ArchivoSesionEntidad", b =>
                 {
                     b.HasOne("Sigep.Data.Entidades.GeneracionEntidad", null)
                         .WithMany()
                         .HasForeignKey("GeneracionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sigep.Data.Entidades.EventoAccesoEntidad", b =>
+                {
+                    b.HasOne("Sigep.Data.Entidades.UsuarioEntidad", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

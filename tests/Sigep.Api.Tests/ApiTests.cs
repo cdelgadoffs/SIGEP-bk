@@ -15,28 +15,25 @@ public sealed class ApiTests(FabricaApi fabrica)
     }
 
     [Theory]
-    [InlineData(null, "acceso", HttpStatusCode.Unauthorized)]
-    [InlineData("ninguno", "acceso", HttpStatusCode.Forbidden)]
-    [InlineData("Lector", "otro", HttpStatusCode.Forbidden)]
-    public async Task SinTokenRolOScopeRespondeNoAutorizado(string? rol, string scope, HttpStatusCode esperado)
+    [InlineData(null, HttpStatusCode.Unauthorized)]
+    [InlineData("SinRegistro", HttpStatusCode.Forbidden)]
+    public async Task SinTokenORolRespondeNoAutorizado(string? rol, HttpStatusCode esperado)
     {
-        var respuesta = await fabrica.Cliente(rol, scope).GetAsync("/catalogos");
+        var respuesta = await fabrica.Cliente(rol).GetAsync("/catalogos");
         Assert.Equal(esperado, respuesta.StatusCode);
         var error = await respuesta.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("NO_AUTORIZADO", error.GetProperty("codigo").GetString());
         Assert.False(string.IsNullOrEmpty(error.GetProperty("mensaje").GetString()));
     }
 
-    [Theory]
-    [InlineData("Administrador", "administrador")]
-    [InlineData("Lector", "lector")]
-    public async Task InfoUsuarioDevuelveElRolDelToken(string rolEntra, string rol)
+    [Fact]
+    public async Task InfoUsuarioDevuelveElUsuarioRegistrado()
     {
-        var usuario = await fabrica.Cliente(rolEntra).GetFromJsonAsync<JsonElement>("/info/usuario");
+        var usuario = await fabrica.Cliente("Administrador").GetFromJsonAsync<JsonElement>("/info/usuario");
         Assert.Equal("usuario-1", usuario.GetProperty("id").GetString());
         Assert.Equal("Persona de Prueba", usuario.GetProperty("nombre").GetString());
-        Assert.Equal("prueba@sigep.mx", usuario.GetProperty("correo").GetString());
-        Assert.Equal(rol, usuario.GetProperty("rol").GetString());
+        Assert.Equal("administrador", usuario.GetProperty("rol").GetString());
+        Assert.Equal("siseg", usuario.GetProperty("origen").GetString());
     }
 
     [Fact]
